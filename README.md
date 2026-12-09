@@ -2,9 +2,11 @@
 
 Ferramenta de matemática financeira (PRO3302 · DEP/UFRN): à vista ou parcelado, financiamento (Price, SAC, SAM), comparação de bancos e conversão de taxas.
 
-Site estático: um único `index.html`, sem build.
+Site estático: um único `public/index.html`, sem build.
 
-## Publicar no Cloudflare Pages
-1. Cloudflare → Workers & Pages → Create → Pages → Connect to Git → escolha este repositório.
-2. Framework preset: **None** · Build command: *(vazio)* · Build output directory: **/**
-3. Save and Deploy.
+## Publicar no Cloudflare (Workers)
+Conecte este repositório em Workers & Pages e deixe assim:
+- Build command: *(vazio)*
+- Deploy command: `npx wrangler deploy`
+
+O `wrangler.jsonc` diz para publicar a pasta `public/` como site estático.
