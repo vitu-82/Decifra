@@ -654,6 +654,11 @@ details.mx{margin-top:10px}details.mx>summary{display:inline-flex;font:600 13px 
 /* campos vazios: sem resultado, só o convite para preencher; o slider fica apagado no começo */
 .verdict.vazio~.rest{display:none}
 input[type=range].nada{opacity:.4}
+/* toque: só a bolinha responde. Assim, rolar a página passando o dedo pela barra não muda o valor por engano.
+   A barra ignora o toque (pointer-events:none) e a bolinha volta a receber (pointer-events:auto). */
+@media (pointer:coarse){input[type=range]{pointer-events:none;touch-action:pan-y}
+ input[type=range]::-webkit-slider-thumb{pointer-events:auto;touch-action:none}
+ input[type=range]::-moz-range-thumb{pointer-events:auto;touch-action:none}}
 .ph .rk:empty{display:none}
 .hb-r{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
 .exbtn{order:2;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 2px;border:0;background:none;color:var(--hud);font:500 12px var(--mono);letter-spacing:.04em;cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);transition:color .15s}
