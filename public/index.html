@@ -1685,7 +1685,12 @@ const BankLogo=(i,cls='')=>{const m=MONO[i.name],svg=m?svgLogo(m[0],m[1],m[2],cl
   return i.domain?`<span class="iavw ${cls}">${svg}<img data-lg src="${ICO(i.domain)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>`:svg};
 const avatar=BankLogo;
 const avLivre=(nome,cls='')=>{let h=0;for(const c of semAc(nome))h=(h*31+c.charCodeAt(0))>>>0;return svgLogo(visu(nome,'#000000').ini,LIVRE[h%LIVRE.length],'#fff',cls)};
-const semImgQuebrada=el=>el?.querySelectorAll('img[data-lg]').forEach(im=>{const ok=()=>{if(im.naturalWidth>16)im.classList.add('ok');else im.remove()};if(im.complete&&im.naturalWidth)ok();else{im.onload=ok;im.onerror=()=>im.remove()}});   // ícone genérico (16 px) ou erro: some e fica o monograma
+/* logo: 1º o ícone do Google (64 px); se vier o genérico (16 px) ou falhar, tenta o icon.horse (só aceita 64 px ou mais); se nada servir, fica o monograma */
+const semImgQuebrada=el=>el?.querySelectorAll('img[data-lg]').forEach(im=>{if(im.dataset.v)return;im.dataset.v='1';
+  const dom=decodeURIComponent((im.src.split('domain=')[1]||'').split('&')[0]);let fase=1,to=0;
+  const tenta2=()=>{if(fase===2||!dom){im.remove();return}fase=2;clearTimeout(to);to=setTimeout(()=>{if(!im.classList.contains('ok'))im.remove()},8000);im.src='https://icon.horse/icon/'+encodeURIComponent(dom)};
+  const ok=()=>{const w=im.naturalWidth;if(fase===1?w>16:w>=64){clearTimeout(to);im.classList.add('ok')}else tenta2()};
+  im.onload=ok;im.onerror=tenta2;if(im.complete&&im.naturalWidth)ok()});
 const CATS=['Tradicional','Digital','Carteira Digital','Investimentos','Cooperativa','Financeira','Conta Global'];
 /* um só menu flutuante (fixo na tela) serve aos três cartões, para não ser cortado pelo cartão que abre e fecha */
 const cbL=document.createElement('ul');cbL.id='bInstL';cbL.className='cblist';cbL.setAttribute('role','listbox');cbL.setAttribute('aria-label','Instituições');cbL.hidden=true;document.body.append(cbL);
