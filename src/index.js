@@ -31,12 +31,23 @@ async function ipcaIbge() {
   return { data: `01/${per.slice(4)}/${per.slice(0, 4)}`, valor };
 }
 
+// Reserva para Selic e CDI: BrasilAPI (repassa os dados do Banco Central). Não traz a data, então usa a data de hoje.
+async function brasilApi(nome) {
+  const r = await fetch(`https://brasilapi.com.br/api/taxas/v1/${nome}`, { headers: { accept: 'application/json' } });
+  if (!r.ok) throw new Error(`BrasilAPI ${nome}: HTTP ${r.status}`);
+  const j = await r.json();
+  const valor = Number(j.valor);
+  if (!Number.isFinite(valor) || valor <= 0) throw new Error(`BrasilAPI ${nome}: resposta inesperada`);
+  const hoje = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  return { data: hoje, valor };
+}
+
 async function taxas(debug) {
   const log = {};
   const tenta = async (nome, ...fs) => { for (const f of fs) { try { const v = await f(); log[nome] = 'ok'; return v; } catch (e) { log[nome] = String(e.message || e); } } return null; };
   const [selic, cdi, ipca] = await Promise.all([
-    tenta('selic', () => ultimo(432)),
-    tenta('cdi', () => ultimo(4389)),
+    tenta('selic', () => ultimo(432), () => brasilApi('selic')),
+    tenta('cdi', () => ultimo(4389), () => brasilApi('cdi')),
     tenta('ipca', () => ultimo(13522), ipcaIbge),
   ]);
   if (!selic || !ipca) { const e = new Error('sem dados'); e.log = log; throw e; }
@@ -47,7 +58,7 @@ async function taxas(debug) {
     cdi: cdi ? cdi.valor : null, // CDI anualizado (base 252), % a.a.
     ipca12: ipca.valor,          // IPCA acumulado em 12 meses, %
     ipcaRef: `${mm}/${aaaa}`,    // mês de referência do IPCA
-    fonte: 'Banco Central do Brasil (SGS 432, 4389, 13522) e IBGE (SIDRA 1737)',
+    fonte: 'Banco Central do Brasil (SGS 432, 4389, 13522, direto ou via BrasilAPI) e IBGE (SIDRA 1737)',
     atualizado: new Date().toISOString(),
     ...(debug ? { log } : {}),
   };
