@@ -12,6 +12,4 @@ Conecte este repositório em Workers & Pages e deixe assim:
 O `wrangler.jsonc` diz para publicar a pasta `public/` como site estático.
 
 
-
-
-
+teste
