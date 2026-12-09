@@ -812,6 +812,8 @@ body.lpon{overflow:hidden}
  </section>
  <footer class="lp-rod"><span>DeCifra, as contas que você entende.</span><span>Matemática Financeira · PRO3302 · DEP/UFRN</span><span>Ferramenta educativa, não é recomendação financeira.</span></footer>
 </div>
+<script>/* decide a apresentação antes da primeira pintura: sem isso o app aparecia um instante e só depois a landing cobria a tela */
+try{if(localStorage.getItem('decifraIntro')!=='pular'){document.getElementById('lp').hidden=false;document.body.classList.add('lpon')}}catch(e){document.getElementById('lp').hidden=false}</script>
 
 <div class="app">
 <header class="topbar">
@@ -1203,7 +1205,7 @@ const verdict=(el,cls,h,p,f)=>{const lado=c=>c.contains('good')?'good':c.contain
 /* memória de cálculo: os primeiros passos ficam à vista; o resto fica em "Ver cálculo completo" */
 const passos=(el,itens,k=3)=>{const ab=!!el.querySelector('details.mx')?.open,a=itens.slice(0,k),b=itens.slice(k);
   el.innerHTML=`<ol>${a.map(x=>`<li>${x}</li>`).join('')}</ol>`+(b.length?`<details class="mx"${ab?' open':''}><summary>Ver cálculo completo</summary><ol start="${k+1}">${b.map(x=>`<li>${x}</li>`).join('')}</ol></details>`:'')};
-const radio=n=>document.querySelector(`input[name=${n}]:checked`).value;
+const radio=n=>{const e=document.querySelector(`input[name=${n}]:checked`)||document.querySelector(`input[name=${n}]`);if(e&&!e.checked)e.checked=true;return e?e.value:''};
 /* barras atualizam no lugar: a largura desliza e o valor rola; só remonta se os rótulos mudaram */
 /* no celular a tabela comparativa vira um card por linha: cada valor leva o nome da coluna (data-h) */
 const cab=t=>{const h=[...t.querySelectorAll('thead th')].map(x=>x.textContent);t.classList.add('cmp');t.querySelectorAll('tbody tr').forEach(r=>[...r.children].forEach((c,k)=>c.dataset.h=h[k]||''))};
@@ -1232,7 +1234,7 @@ const marcar=(root,soLimpa)=>root.querySelectorAll('input[inputmode]').forEach(e
 
 /* presets de rendimento (nov/2026) */
 /* a aba Financiar não pede o rendimento: usa 100% do CDI líquido como referência para trazer as parcelas a valor de hoje */
-let TMAF=11.6;
+var TMAF=11.6;   // var: a exportação (outro <script>) também lê
 const PRESETS=[['Poupança',6.17,'0,5% a.m. + TR, isenta de IR (sem contar a TR)'],['100% CDI',11.60,'CDI ≈ 13,65% a.a. bruto; líquido com IR de 15%'],['Tesouro Selic',11.69,'Selic 13,75% a.a. bruto; líquido com IR de 15%, sem taxa de custódia']];
 const IPCA=[['IPCA 12 meses',4.63,'IBGE, acumulado até out/2026'],['Meta do BC',3,'centro da meta de inflação']];
 const pintaChips=()=>document.querySelectorAll('.chips').forEach(c=>{const set=c.dataset.set==='ipca'?IPCA:PRESETS;
@@ -2568,7 +2570,7 @@ async function planilha(tab){
   if(!window.ExcelJS)await carrega('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
   const wb=new window.ExcelJS.Workbook();wb.creator='DeCifra';wb.created=new Date();
   for(const k of tab?[tab]:TABS)for(const f of FOLHAS[k])S[f](wb);
-  if(!wb.worksheets.length){aviso('Preencha os campos de '+(tab?'esta aba':'ao menos uma aba')+' para exportar.');return}
+  if(!wb.worksheets.length){aviso('Preencha os campos '+(tab?'desta aba':'de ao menos uma aba')+' para exportar.');return}
   const buf=await wb.xlsx.writeBuffer();
   await baixa(tab?`decifra-${ARQ[tab]}.xlsx`:'decifra-planilha-completa.xlsx',new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   aviso('Planilha gerada: '+wb.worksheets.map(w=>w.name).join(', ')+'.')}
