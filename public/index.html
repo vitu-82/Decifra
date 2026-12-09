@@ -194,6 +194,9 @@ mark{background:var(--lime);color:var(--mark-txt,#fff);display:inline-block;line
   .grid>.form>:nth-child(n+3){border-left:1px solid var(--line)}
   .grid>.form .ch+.cb{border-bottom:0}
   .grid>.form>.cb{columns:auto 230px;column-gap:26px}
+  /* Financiar: três colunas fixas (valor e taxa | prazo e quitação | CET), sem sobrar espaço vazio à direita */
+  #financiar .grid>.form>.cb{columns:3;column-gap:34px}#financiar label[for=fN],#financiar .fcet{break-before:column}
+  #financiar .fcet{margin-top:0;padding-top:9px;border-top:0}#financiar .fcet .lab{margin-top:0}
   .grid>.form .fld{padding-top:10px}.grid>.form .fld>label:first-child{margin-top:0}   /* padding, não margem: a margem do 1º campo de cada coluna era cortada na quebra e desalinhava as colunas */
   /* Bancos: campo e instrução lado a lado, card baixo */
   #bancos .grid>.form .ch{min-height:0;padding-top:12px}#bancos .grid>.form>.cb{columns:auto;padding-bottom:14px}
