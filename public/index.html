@@ -2569,14 +2569,14 @@ S.Financiar=wb=>{
   const mn=Object.keys(custo).reduce((a,b)=>custo[b]<custo[a]-0.005?b:a);ws.getCell(n+12,({price:1,sac:7,sam:13})[mn]+4).fill=fill(C.ok);ws.getCell(n+12,({price:1,sac:7,sam:13})[mn]+4).font={name:'Calibri',size:11,bold:true,color:{argb:C.okT}};
   /* comparação final entre Price, SAC e SAM */
   const r0=n+15,tt=n+10,L1=n+9,cc={price:['E','D'],sac:['K','J'],sam:['Q','P']},nmS={price:'Price',sac:'SAC',sam:'SAM'};
-  const cc2=cetO?12:11;
+  const cc2=cetO?14:11;   // a coluna do CET ocupa L:N mesclado; L é o espaço estreito entre SAC e SAM e não pode ser alargada
   if(cus){[19,20,21].forEach(c=>ws.getColumn(c).width=16);ws.getColumn(18).width=3;
     ws.mergeCells(7,19,7,21);set(ws,7,19,'Fluxo com tarifas e seguro (para o CET)',{b:1,cor:C.br,bg:C.gr,h:'center',sz:10});
     [['Price','E',19],['SAC','K',20],['SAM','Q',21]].forEach(([nm,P_,c])=>{set(ws,8,c,nm,{b:1,h:'center',bg:C.hd,bd:1,sz:10});
       const fl=[PV-cetO.tar,...R[{Price:'price',SAC:'sac',SAM:'sam'}[nm]].map(x=>-(x.pr+cetO.seg))];
       fl.forEach((v,t)=>set(ws,9+t,c,v,{f:t?`-(${P_}${9+t}+$K$5)`:'$B$5-$J$5',z:BRL,bd:1,bg:t%2?null:(t?C.zona:null)}))})}
   ws.mergeCells(r0,2,r0,cc2);set(ws,r0,2,'Comparação dos resultados',{b:1,cor:C.br,bg:C.gr,h:'center',sz:12});ws.getRow(r0).height=22;
-  [[2,'Sistema'],[3,'1ª prestação'],[4,'Última prestação'],[5,'Juros totais'],[8,'Total pago (prazo todo)'],[9,`Custo hoje (quitando no mês ${X0})`],[10,'Diferença para o mais barato'],[11,'% a mais'],...(cetO?[[12,'CET (custo real, a.m.)']]:[])].forEach(([c,t])=>{cab(ws,r0+1,c,t,C.gr);if(c===5){cab(ws,r0+1,6,'',C.gr);cab(ws,r0+1,7,'',C.gr);ws.mergeCells(r0+1,5,r0+1,7)}});
+  [[2,'Sistema'],[3,'1ª prestação'],[4,'Última prestação'],[5,'Juros totais'],[8,'Total pago (prazo todo)'],[9,`Custo hoje (quitando no mês ${X0})`],[10,'Diferença para o mais barato'],[11,'% a mais'],...(cetO?[[12,'CET (custo real, a.m.)']]:[])].forEach(([c,t])=>{cab(ws,r0+1,c,t,C.gr);if(c===12){cab(ws,r0+1,13,'',C.gr);cab(ws,r0+1,14,'',C.gr);ws.mergeCells(r0+1,12,r0+1,14)}if(c===5){cab(ws,r0+1,6,'',C.gr);cab(ws,r0+1,7,'',C.gr);ws.mergeCells(r0+1,5,r0+1,7)}});
   ws.getRow(r0+1).height=30;const mnC=Math.min(...Object.values(custo)),rg=`$I$${r0+2}:$I$${r0+4}`;
   ['price','sac','sam'].forEach((k,j)=>{const x=r0+2+j,[P_,J_]=cc[k],rr=R[k],b=k===mn,w=b?{bg:C.ok,cor:C.okT,b:1}:{};
     set(ws,x,2,nmS[k],{b:1,bd:1,cor:C.br,bg:cor[k],h:'center'});
@@ -2586,8 +2586,7 @@ S.Financiar=wb=>{
     set(ws,x,9,custo[k],{f:`${P_}${n+12}`,z:BRL,bd:1,...w,b:1});
     set(ws,x,10,custo[k]-mnC,{f:`I${x}-MIN(${rg})`,z:BRL,bd:1,...w});
     set(ws,x,11,mnC>0?custo[k]/mnC-1:0,{f:`IFERROR(I${x}/MIN(${rg})-1,0)`,z:'0.00%',bd:1,...w});
-    if(cetO){const cl=({price:'S',sac:'T',sam:'U'})[k];set(ws,x,12,cus?cetO.cs[k]:cetO.cm,{f:cus?`IFERROR(IRR(${cl}9:${cl}${n+9}),"n/d")`:'$J$5',z:PC4,bd:1,b:1,cor:C.badT})}});
-  if(cetO)ws.getColumn(12).width=16;
+    if(cetO){const cl=({price:'S',sac:'T',sam:'U'})[k];ws.mergeCells(x,12,x,14);set(ws,x,12,cus?cetO.cs[k]:cetO.cm,{f:cus?`IFERROR(IRR(${cl}9:${cl}${n+9}),"n/d")`:'$J$5',z:PC4,bd:1,b:1,cor:C.badT})}});
   const mx=Object.keys(custo).reduce((a,b)=>custo[b]>custo[a]?b:a),xr=r0+6;
   ws.mergeCells(xr,2,xr+1,cc2);set(ws,xr,2,`Em dinheiro de hoje, o ${nmS[mn]} é o mais barato: ${brlX(custo[mx]-mnC)} a menos que o ${nmS[mx]}, o mais caro.`,{f:`"Em dinheiro de hoje, o "&INDEX(B${r0+2}:B${r0+4},MATCH(MIN(${rg}),${rg},0))&" é o mais barato: "&"R$ "&FIXED(MAX(${rg})-MIN(${rg}),2)&" a menos que o "&INDEX(B${r0+2}:B${r0+4},MATCH(MAX(${rg}),${rg},0))&", o mais caro."`,b:1,wrap:1,h:'center',bg:C.zona,bd:1});
   congela(ws,8);return ws};
