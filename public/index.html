@@ -532,6 +532,7 @@ details[open]>summary{border-bottom:1px solid var(--line)}
 /* ---------- modo acadêmico ---------- */
 .acad{display:none;margin-top:18px}
 body.acadon .acad{display:block}
+tr.soac{display:none}body.acadon tr.soac{display:table-row}
 .acad .ch{background:var(--zone);color:var(--ink);border-bottom:1px solid var(--line);border-radius:calc(var(--rc) - 1px) calc(var(--rc) - 1px) 0 0;padding-bottom:14px}
 .acad h3{font-size:12px;font-weight:600;color:var(--mute);margin:22px 0 10px;text-transform:uppercase;letter-spacing:.07em}.acad .cb>h3:first-child{margin-top:2px}
 .acad .cb{padding-top:16px}
@@ -1554,18 +1555,20 @@ function calcFinanciar(){
     res[k]={p1:r[0].pr,pn:r[n-1].pr,juros:r.reduce((s,x)=>s+x.j,0),jurosX:ate.reduce((s,x)=>s+x.j,0),sdX:r[X-1].sd,
       custo:vp([0,...ate.map(x=>x.pr)],tma)+r[X-1].sd/Math.pow(1+tma,X)}}
   const best=f=>Object.keys(res).reduce((a,b)=>res[b][f]<res[a][f]-0.005?b:a);
-  const bH=best('custo'),bP=best('p1');
-  const cs=Object.values(res).map(r=>r.custo),iguais=Math.max(...cs)-Math.min(...cs)<1;
-  const quit=X<n?`quitando no mês ${X}`:'indo até o fim';
-  verdict($('fVer'),'good',iguais?`Os três custam o mesmo em dinheiro de hoje, ${quit}`:`${NOMES[bH]} sai mais barato, ${quit}`,
-    iguais?`Seu dinheiro rende o mesmo que a taxa do banco, então nenhum sistema sai mais barato. Escolha pela parcela que cabe no orçamento. A menor primeira parcela é a do ${NOMES[bP]} (${brl(res[bP].p1)}).`
-    :`Trazendo tudo a valor presente pelo rendimento de 100% do CDI (${pct(tma)} ao mês, líquido).${bH!==bP?` Ele exige uma primeira parcela maior. A menor primeira parcela é a do ${NOMES[bP]} (${brl(res[bP].p1)}).`:''} No mês ${X} você ainda deve ${brl(res[bH].sdX)} nele.`,
-    [`Custo do ${NOMES[bH]} em dinheiro de hoje`,brl(res[bH].custo)]);
+  /* veredito: quem cobra menos juros até a quitação, e o preço disso na 1ª parcela. O custo à TMA fica como análise extra (tabela no Modo Acadêmico, planilha e PDF) */
+  const bH=best('jurosX'),bP=best('p1'),bC=best('custo');
+  const js=Object.values(res).map(r=>r.jurosX),iguais=Math.max(...js)-Math.min(...js)<1;
+  const quit=X<n?`até quitar no mês ${X}`:'no contrato inteiro';
+  const piorJ=Object.keys(res).reduce((a,b)=>res[b].jurosX>res[a].jurosX?b:a);
+  verdict($('fVer'),'good',iguais?`Os três cobram os mesmos juros, ${quit}`:`${NOMES[bH]} cobra menos juros, ${quit}`,
+    iguais?`Com juro zero, nenhum sistema cobra mais. Escolha pela parcela que cabe no orçamento. A menor primeira parcela é a do ${NOMES[bP]} (${brl(res[bP].p1)}).`
+    :`São ${brl(res[piorJ].jurosX-res[bH].jurosX)} a menos de juros que no ${NOMES[piorJ]}, porque você devolve o dinheiro ao banco mais rápido.${bH!==bP?` Em troca, a 1ª parcela é maior: ${brl(res[bH].p1)} contra ${brl(res[bP].p1)} no ${NOMES[bP]}. Veja se ela cabe no seu orçamento.`:''}${X<n?` No mês ${X} você ainda deve ${brl(res[bH].sdX)} nele.`:''}`,
+    [`Juros no ${NOMES[bH]}, ${quit}`,brl(res[bH].jurosX)]);
   $('fLeg').innerHTML=Object.keys(NOMES).map(k=>`<span><svg width="22" height="10" aria-hidden="true" style="vertical-align:0;margin-right:6px"><line x1="2" y1="5" x2="20" y2="5" stroke="${CORES[k]}" stroke-width="2.4" stroke-linecap="round"${TRACOS[k].traco?` stroke-dasharray="${TRACOS[k].traco}"`:''}/></svg>${NOMES[k]}</span>`).join('');
-  if(!iguais)$('fVer').querySelector('h2').innerHTML=`<span style="color:${CORES[bH]}">${NOMES[bH]}</span> sai mais barato, ${esc(quit)}`;   // só o nome do sistema na frase do veredito leva a cor dele
-  const L=[['1ª prestação','p1',bP],['Última prestação','pn',null],[`Juros pagos até o mês ${X}`,'jurosX',best('jurosX')],[`Saldo devedor no mês ${X}`,'sdX',best('sdX')],['Juros no contrato inteiro','juros',best('juros')],['Custo em dinheiro de hoje','custo',iguais?null:bH]];
+  if(!iguais)$('fVer').querySelector('h2').innerHTML=`<span style="color:${CORES[bH]}">${NOMES[bH]}</span> cobra menos juros, ${esc(quit)}`;   // só o nome do sistema na frase do veredito leva a cor dele
+  const L=[['1ª prestação','p1',bP],['Última prestação','pn',null],[`Juros pagos até o mês ${X}`,'jurosX',bH],[`Saldo devedor no mês ${X}`,'sdX',best('sdX')],['Juros no contrato inteiro','juros',best('juros')],['Custo em dinheiro de hoje (TMA)','custo',bC,'soac']];
   $('fTab').innerHTML=`<thead><tr><th></th>${Object.keys(NOMES).map(k=>`<th><i style="background:${CORES[k]}" aria-hidden="true"></i>${NOMES[k]}</th>`).join('')}</tr></thead><tbody>`+
-    L.map(([lab,f,w])=>`<tr><td>${lab}</td>${Object.keys(NOMES).map(k=>`<td class="${w===k?'win':''}">${brl(res[k][f])}</td>`).join('')}</tr>`).join('')+'</tbody>';cab($('fTab'));
+    L.map(([lab,f,w,cl])=>`<tr${cl?` class="${cl}"`:''}><td>${lab}</td>${Object.keys(NOMES).map(k=>`<td class="${w===k?'win':''}">${brl(res[k][f])}</td>`).join('')}</tr>`).join('')+'</tbody>';cab($('fTab'));
   const cruz=R.sac.find((r,k)=>r.pr<R.price[k].pr-0.005);
   $('fLegX').textContent=cruz?`A prestação do SAC fica menor que a da Price a partir do mês ${cruz.t}. A linha tracejada marca o mês ${X}, quando você pretende quitar.`:`A linha tracejada marca o mês ${X}, quando você pretende quitar.`;
   pilha($('fPil'),$('fPilLeg'),Object.keys(NOMES).map(k=>({l:NOMES[k],c:CORES[k],v:[PV,res[k].juros]})),[{n:'Valor emprestado',tipo:'grad'},{n:'Juros',tipo:'hatch'}]);
@@ -1588,7 +1591,8 @@ function calcFinanciar(){
   `<b>SAC</b>: <span class="m"><i>A</i> = ${brl(PV)} / ${n}</span> = ${brl(PV/n)}; 1ª prestação = ${brl(PV/n)} + ${brl(PV)} × ${pct(i,4)} = <b>${brl(res.sac.p1)}</b>, caindo ${brl(PV/n*i)} por mês.`,
   `<b>SAM</b>: 1ª prestação = (${brl(res.price.p1)} + ${brl(res.sac.p1)}) / 2 = <b>${brl(res.sam.p1)}</b>.`,
   `<b>Taxas</b>: ${un==='a'?`<span class="m">(1 + ${pct(num($('fI').value)/100)})<sup>1/12</sup> − 1</span> = `:''}${pct(i,4)} a.m. do banco; TMA = ${pct(tma,4)} a.m.`,
-  `<b>Custo hoje (${NOMES[bH]})</b>: prestações dos meses 1 a ${X} e saldo P<sub>${X}</sub> = ${brl(res[bH].sdX)} trazidos a valor presente pela TMA = <b>${brl(res[bH].custo)}</b>.`,
+  `<b>Juros até o mês ${X} (${NOMES[bH]})</b>: <span class="m">Σ J<sub>t</sub> = Σ P<sub>t−1</sub> × ${pct(i,4)}</span> = <b>${brl(res[bH].jurosX)}</b>, contra ${Object.keys(res).filter(k=>k!==bH).map(k=>`${brl(res[k].jurosX)} no ${NOMES[k]}`).join(' e ')}.`,
+  `<b>Análise extra, custo hoje à TMA (${NOMES[bC]})</b>: prestações dos meses 1 a ${X} e saldo P<sub>${X}</sub> = ${brl(res[bC].sdX)} trazidos a valor presente pela TMA = <b>${brl(res[bC].custo)}</b>. É o VPL do que você paga: considera quanto o seu dinheiro renderia aplicado.`,
   ...(first?[`<b>Amortização extra (${NOMES[eS]}, ${eT==='prazo'?'reduzir prazo':'reduzir parcela'})</b>: no mês ${first.t} o saldo cai ${brl(first.ex)} e vai a ${brl(first.sd)}. ${eT==='parcela'&&eS!=='sac'?`Nova <i>U</i> calculada com ${brl(first.sd)} e ${n-first.t} meses.`:eT==='parcela'?`Nova amortização = ${brl(first.sd)} / ${n-first.t}.`:'Parcela mantida; o contrato termina antes.'} Juros: ${brl(jB)} − ${brl(jC)} = <b>${brl(jB-jC)}</b> economizados.`]:[])]);
 }
 /* Price em linha cheia, SAC tracejado e SAM pontilhado (com o brilho): quando as curvas quase coincidem, todas continuam visíveis (os dados não mudam) */
@@ -2579,19 +2583,23 @@ S.Financiar=wb=>{
       const fl=[PV-cetO.tar,...R[{Price:'price',SAC:'sac',SAM:'sam'}[nm]].map(x=>-(x.pr+cetO.seg))];
       fl.forEach((v,t)=>set(ws,9+t,c,v,{f:t?`-(${P_}${9+t}+$K$5)`:'$B$5-$J$5',z:BRL,bd:1,bg:t%2?null:(t?C.zona:null)}))})}
   ws.mergeCells(r0,2,r0,cc2);set(ws,r0,2,'Comparação dos resultados',{b:1,cor:C.br,bg:C.gr,h:'center',sz:12});ws.getRow(r0).height=22;
-  [[2,'Sistema'],[3,'1ª prestação'],[4,'Última prestação'],[5,'Juros totais'],[8,'Total pago (prazo todo)'],[9,`Custo hoje (quitando no mês ${X0})`],[10,'Diferença para o mais barato'],[11,'% a mais'],...(cetO?[[12,'CET (custo real, a.m.)']]:[])].forEach(([c,t])=>{cab(ws,r0+1,c,t,C.gr);if(c===12){cab(ws,r0+1,13,'',C.gr);cab(ws,r0+1,14,'',C.gr);ws.mergeCells(r0+1,12,r0+1,14)}if(c===5){cab(ws,r0+1,6,'',C.gr);cab(ws,r0+1,7,'',C.gr);ws.mergeCells(r0+1,5,r0+1,7)}});
-  ws.getRow(r0+1).height=30;const mnC=Math.min(...Object.values(custo)),rg=`$I$${r0+2}:$I$${r0+4}`;
-  ['price','sac','sam'].forEach((k,j)=>{const x=r0+2+j,[P_,J_]=cc[k],rr=R[k],b=k===mn,w=b?{bg:C.ok,cor:C.okT,b:1}:{};
+  /* destaque por juros até a quitação (o veredito do app); o custo à TMA fica como análise extra */
+  const jX={};['price','sac','sam'].forEach(k=>jX[k]=R[k].slice(0,X0).reduce((s,q)=>s+q.j,0));
+  const mJ=Object.keys(jX).reduce((a,b)=>jX[b]<jX[a]-0.005?b:a),mnJ=jX[mJ],mxJ=Object.keys(jX).reduce((a,b)=>jX[b]>jX[a]?b:a);
+  [[2,'Sistema'],[3,'1ª prestação'],[4,'Última prestação'],[5,`Juros até quitar (mês ${X0})`],[8,'Juros a mais que o menor'],[9,'Total pago (prazo todo)'],[10,'Custo hoje à TMA (análise extra)'],[11,'Custo hoje a mais'],...(cetO?[[12,'CET (custo real, a.m.)']]:[])].forEach(([c,t])=>{cab(ws,r0+1,c,t,C.gr);if(c===12){cab(ws,r0+1,13,'',C.gr);cab(ws,r0+1,14,'',C.gr);ws.mergeCells(r0+1,12,r0+1,14)}if(c===5){cab(ws,r0+1,6,'',C.gr);cab(ws,r0+1,7,'',C.gr);ws.mergeCells(r0+1,5,r0+1,7)}});
+  ws.getRow(r0+1).height=30;const mnC=Math.min(...Object.values(custo)),rg=`$J$${r0+2}:$J$${r0+4}`,rj=`$E$${r0+2}:$E$${r0+4}`;
+  ['price','sac','sam'].forEach((k,j)=>{const x=r0+2+j,[P_,J_]=cc[k],rr=R[k],w=k===mJ?{bg:C.ok,cor:C.okT,b:1}:{};
     set(ws,x,2,nmS[k],{b:1,bd:1,cor:C.br,bg:cor[k],h:'center'});
     set(ws,x,3,(rr[0]||Z).pr,{f:`${P_}10`,z:BRL,bd:1,...w});set(ws,x,4,(rr[n-1]||Z).pr,{f:`${P_}${L1}`,z:BRL,bd:1,...w});
-    ws.mergeCells(x,5,x,7);set(ws,x,5,rr.reduce((s,q)=>s+q.j,0),{f:`${J_}${tt}`,z:BRL,bd:1,...w});
-    set(ws,x,8,rr.reduce((s,q)=>s+q.pr,0),{f:`${P_}${tt}`,z:BRL,bd:1,...w});
-    set(ws,x,9,custo[k],{f:`${P_}${n+12}`,z:BRL,bd:1,...w,b:1});
-    set(ws,x,10,custo[k]-mnC,{f:`I${x}-MIN(${rg})`,z:BRL,bd:1,...w});
-    set(ws,x,11,mnC>0?custo[k]/mnC-1:0,{f:`IFERROR(I${x}/MIN(${rg})-1,0)`,z:'0.00%',bd:1,...w});
+    ws.mergeCells(x,5,x,7);set(ws,x,5,jX[k],{f:`SUM(${J_}10:INDEX(${J_}10:${J_}${L1},$E$5))`,z:BRL,bd:1,...w,b:1});
+    set(ws,x,8,jX[k]-mnJ,{f:`E${x}-MIN(${rj})`,z:BRL,bd:1,...w});
+    set(ws,x,9,rr.reduce((s,q)=>s+q.pr,0),{f:`${P_}${tt}`,z:BRL,bd:1});
+    set(ws,x,10,custo[k],{f:`${P_}${n+12}`,z:BRL,bd:1,cor:C.mut});
+    set(ws,x,11,custo[k]-mnC,{f:`J${x}-MIN(${rg})`,z:BRL,bd:1,cor:C.mut});
     if(cetO){const cl=({price:'S',sac:'T',sam:'U'})[k];ws.mergeCells(x,12,x,14);set(ws,x,12,cus?cetO.cs[k]:cetO.cm,{f:cus?`IFERROR(IRR(${cl}9:${cl}${n+9}),"n/d")`:'$J$5',z:PC4,bd:1,b:1,cor:C.badT})}});
-  const mx=Object.keys(custo).reduce((a,b)=>custo[b]>custo[a]?b:a),xr=r0+6;
-  ws.mergeCells(xr,2,xr+1,cc2);set(ws,xr,2,`Em dinheiro de hoje, o ${nmS[mn]} é o mais barato: ${brlX(custo[mx]-mnC)} a menos que o ${nmS[mx]}, o mais caro.`,{f:`"Em dinheiro de hoje, o "&INDEX(B${r0+2}:B${r0+4},MATCH(MIN(${rg}),${rg},0))&" é o mais barato: "&"R$ "&FIXED(MAX(${rg})-MIN(${rg}),2)&" a menos que o "&INDEX(B${r0+2}:B${r0+4},MATCH(MAX(${rg}),${rg},0))&", o mais caro."`,b:1,wrap:1,h:'center',bg:C.zona,bd:1});
+  const xr=r0+6;
+  ws.mergeCells(xr,2,xr+1,cc2);set(ws,xr,2,`Até quitar no mês ${X0}, o ${nmS[mJ]} cobra menos juros: ${brlX(jX[mxJ]-mnJ)} a menos que o ${nmS[mxJ]}. Confira a 1ª prestação: é ela que precisa caber no orçamento.`,{f:`"Até quitar no mês "&$E$5&", o "&INDEX(B${r0+2}:B${r0+4},MATCH(MIN(${rj}),${rj},0))&" cobra menos juros: "&"R$ "&FIXED(MAX(${rj})-MIN(${rj}),2)&" a menos que o "&INDEX(B${r0+2}:B${r0+4},MATCH(MAX(${rj}),${rj},0))&". Confira a 1ª prestação: é ela que precisa caber no orçamento."`,b:1,wrap:1,h:'center',bg:C.zona,bd:1});
+  ws.mergeCells(xr+2,2,xr+2,cc2);set(ws,xr+2,2,'Custo hoje à TMA: análise extra que traz as prestações a valor presente pelo rendimento do seu dinheiro (VPL, Aula 9). Não decide o veredito.',{sz:9.5,cor:C.mut,wrap:1});
   congela(ws,8);return ws};
 
 S.Bancos=wb=>{
