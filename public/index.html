@@ -1763,13 +1763,14 @@ function cbAbre(inp){cbIn=inp;const q=semAc(inp.value),atual=instDe(inp.value);
   cbL.innerHTML=h||`<li class="vz" role="presentation">Nenhuma instituição com esse nome. Tudo bem: o nome digitado vale para a proposta.</li>`;semImgQuebrada(cbL);
   cbL.hidden=false;inp.setAttribute('aria-expanded','true');cbPos();cbMarca(atual?cbItens.indexOf(atual):-1)}   // nada pré-selecionado: Enter mantém o texto digitado
 function cbFecha(){if(cbL.hidden)return;cbL.hidden=true;cbIn?.setAttribute('aria-expanded','false');cbIn?.removeAttribute('aria-activedescendant');cbAt=-1}
-function cbEscolhe(k){const i=cbItens[k];if(!i||!cbIn)return;cbIn.value=i.name;cbFecha();cbIn.dispatchEvent(new Event('input',{bubbles:true}))}
+let cbFixa=false;   // durante a escolha, o input disparado não reabre a lista
+function cbEscolhe(k){const i=cbItens[k];if(!i||!cbIn)return;cbIn.value=i.name;cbFecha();cbFixa=true;try{cbIn.dispatchEvent(new Event('input',{bubbles:true}))}finally{cbFixa=false}}
 const cbMolde=inp=>{const box=inp.closest('.cbx'),i=instDe(inp.value);box.classList.toggle('vazio',!inp.value);box.classList.toggle('has',!!i);
   const cav=box.querySelector('.cav'),k=i?i.name:'';if(cav.dataset.k!==k){cav.dataset.k=k;cav.innerHTML=i?avatar(i,'p'):'';semImgQuebrada(cav)}};
 $('bProps').addEventListener('focusin',e=>{if(e.target.matches('[role=combobox]'))cbAbre(e.target)});
 $('bProps').addEventListener('click',e=>{if(e.target.matches('[role=combobox]')&&cbL.hidden)cbAbre(e.target);
   const x=e.target.closest('.cbx .cx');if(x){const inp=x.parentElement.querySelector('input');inp.value='';inp.dispatchEvent(new Event('input',{bubbles:true}));inp.focus();cbAbre(inp)}});
-$('bProps').addEventListener('input',e=>{if(e.target.matches('[role=combobox]')){cbMolde(e.target);if(document.activeElement===e.target)cbAbre(e.target)}});
+$('bProps').addEventListener('input',e=>{if(e.target.matches('[role=combobox]')){cbMolde(e.target);if(!cbFixa&&document.activeElement===e.target)cbAbre(e.target)}});
 $('bProps').addEventListener('focusout',e=>{if(e.target.matches('[role=combobox]'))setTimeout(()=>{if(document.activeElement!==cbIn)cbFecha()},120)});
 $('bProps').addEventListener('keydown',e=>{if(!e.target.matches('[role=combobox]'))return;const n=cbItens.length;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(cbL.hidden)return cbAbre(e.target);if(!n)return;cbMarca(cbAt<0?(e.key==='ArrowDown'?0:n-1):(cbAt+(e.key==='ArrowDown'?1:-1)+n)%n)}
