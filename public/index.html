@@ -1181,6 +1181,14 @@ const pct=(v,d=2)=>isFinite(v)?((Math.abs(v)<5e-7?0:v)*100).toLocaleString('pt-B
 const nf=(v,d=2)=>v.toLocaleString('pt-BR',{maximumFractionDigits:d});
 /* a pedido do usuário, todos os efeitos ficam ligados mesmo quando o sistema pede menos movimento (o Windows dele vem com as animações desligadas) */
 const calmo={matches:false,addEventListener(){}};
+/* desempenho dos fundos animados (WebGL): o movimento é lento, então 30 quadros por segundo bastam (era 60).
+   Em máquina modesta (até 4 núcleos ou 4 GB) cai para 24, e com a pessoa parada por 10 s cai para 12.
+   Os cartões de vidro (backdrop-filter) refazem o desfoque a cada quadro do fundo: menos quadros = muito menos GPU. */
+const LEVE=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
+let ocioso=false,ociosoT=0;
+const acorda=()=>{ocioso=false;clearTimeout(ociosoT);ociosoT=setTimeout(()=>ocioso=true,10000)};
+['pointermove','pointerdown','keydown','wheel','scroll','touchstart'].forEach(ev=>addEventListener(ev,acorda,{passive:true,capture:true}));acorda();
+const PASSO=()=>1000/(ocioso?12:LEVE?24:30)-2;   // intervalo mínimo entre quadros, em ms
 /* número que muda rola só nos dígitos que mudaram: sobe quando cresce, desce quando diminui */
 const rolar=(el,txt)=>{const old=el.dataset.t;if(old===txt)return;el.dataset.t=txt;
   if(old==null||calmo.matches){el.textContent=txt;return}
@@ -1960,9 +1968,10 @@ float grain=fract(sin(dot(uv,vec2(12.9898,78.233)))*43758.5453+u_time);col+=(gra
   gl.uniform1f(U('u_grain'),grain);
   let raf=0,visivel=true,ult=12000/speed;
   const quadro=t=>{ult=t;gl.uniform2f(U('u_resolution'),cv.width,cv.height);gl.uniform1f(U('u_time'),t*.001*speed);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)};
-  const laco=t=>{quadro(t);raf=requestAnimationFrame(laco)};
+  let ultQ=0;const laco=t=>{raf=requestAnimationFrame(laco);if(t-ultQ<PASSO())return;ultQ=t;quadro(t)};
   const liga=()=>{if(!raf&&visivel&&!document.hidden&&!calmo.matches)raf=requestAnimationFrame(laco)},desliga=()=>{cancelAnimationFrame(raf);raf=0};
-  const mede=()=>{const d=Math.min(devicePixelRatio,2);cv.width=Math.max(1,cv.clientWidth*d);cv.height=Math.max(1,cv.clientHeight*d);gl.viewport(0,0,cv.width,cv.height);if(!raf)quadro(ult)};
+  const mede=()=>{const d=LEVE?.35:.5;   // degradê suave: meia resolução não aparece e custa 1/4 (ou menos) da GPU
+  cv.width=Math.max(1,cv.clientWidth*d);cv.height=Math.max(1,cv.clientHeight*d);gl.viewport(0,0,cv.width,cv.height);if(!raf)quadro(ult)};
   const roV=new ResizeObserver(mede);roV.observe(cv);
   const ioV=new IntersectionObserver(([e])=>{visivel=e.isIntersecting;visivel?liga():desliga()});ioV.observe(cv);
   document.addEventListener('visibilitychange',()=>document.hidden?desliga():liga());
@@ -2081,12 +2090,12 @@ float m=ss(e,uv.x)*ss(e,1.0-uv.x)*ss(e,uv.y)*ss(e,1.0-uv.y);float a=min(1.0,cov*
     const ab=s.textAt?.();tbox.x=(view.w-tbox.w)/2;tbox.y=ab!=null?ab-tbox.h/2:-1e5;   // o nome fica centrado na altura que textAt() der
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,ttex);gl.uniform1i(U.uText,1);gl.uniform4f(U.uTextBox,tbox.x,tbox.y,tbox.w,tbox.h);gl.uniform1f(U.uGlow,s.textGlow??0);gl.uniform1f(U.uWiden,s.textWiden??0);gl.activeTexture(gl.TEXTURE0);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,smp*2,lines)};
-  const frame=now=>{raf=0;if(document.hidden)return;const dt=last?cl2((now-last)/1000,.0005,.05):1/60;last=now;
+  const frame=now=>{raf=0;if(document.hidden)return;if(last&&now-last<PASSO()){raf=requestAnimationFrame(frame);return}const dt=last?cl2((now-last)/1000,.0005,.05):1/60;last=now;
     if(!reduce)st.flow+=dt*s.speed;if(st.intro<1)st.intro=Math.min(1,st.intro+dt/INTRO);
     const awake=simulate(dt);render();
     if(!reduce||awake||rip.length||st.intro<1)raf=requestAnimationFrame(frame);else last=0};
   const wake=()=>{if(!raf&&!document.hidden)raf=requestAnimationFrame(frame)};
-  const resize=()=>{const w=Math.max(1,box.clientWidth),h=Math.max(1,box.clientHeight),r=Math.min(devicePixelRatio||1,2);view.w=w;view.h=h;cv.width=Math.max(1,Math.round(w*r));cv.height=Math.max(1,Math.round(h*r));view.r=cv.width/w;rebuild();gravaTexto();render();wake()};
+  const resize=()=>{const w=Math.max(1,box.clientWidth),h=Math.max(1,box.clientHeight),r=Math.min(devicePixelRatio||1,LEVE?1:1.5);view.w=w;view.h=h;cv.width=Math.max(1,Math.round(w*r));cv.height=Math.max(1,Math.round(h*r));view.r=cv.width/w;rebuild();gravaTexto();render();wake()};
   const place=(e,snap)=>{const b=box.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,inn=x>=0&&y>=0&&x<=b.width&&y<=b.height;
     if(snap||(inn&&!pt.in)){pt.sx=x;pt.sy=y;pt.vx=pt.vy=0}pt.in=inn;pt.x=x;pt.y=y;return{x,y,b,inn}};
   addEventListener('pointermove',e=>{place(e,false);wake()},{passive:true});
