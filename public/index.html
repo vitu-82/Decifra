@@ -2459,8 +2459,8 @@ const brlX=v=>isFinite(v)?(Math.abs(v)<0.005?0:v).toLocaleString('pt-BR',{style:
 const cab=(ws,r,c,t,bg)=>set(ws,r,c,t,{b:1,cor:C.br,bg:bg||C.gr,h:'center',bd:1,sz:10,wrap:1});
 const nova=(wb,nome,larg,titulo)=>{const ws=wb.addWorksheet(nome,{views:[{showGridLines:false}],properties:{tabColor:{argb:C.gr}},pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
   larg.forEach((w,i)=>ws.getColumn(i+1).width=w);const n=larg.length;
-  ws.mergeCells(1,1,1,n);set(ws,1,1,'DeCifra  ·  '+titulo,{fn:'Segoe UI',sz:16,b:1,cor:C.br,bg:C.gr,h:'center'});ws.getRow(1).height=34;
-  if(wb._logo!=null)ws.addImage(wb._logo,{tl:{col:0.12,row:0.1},ext:{width:50,height:37},editAs:'absolute'});
+  ws.mergeCells(1,1,1,n);set(ws,1,1,'DeCifra  ·  '+titulo,{fn:'Segoe UI',sz:16,b:1,cor:C.br,bg:C.gr,h:'center'});ws.getRow(1).height=44;
+  if(wb._logo!=null)ws.addImage(wb._logo,{tl:{col:0.25,row:0.22},ext:{width:44,height:32},editAs:'absolute'});   // linha de 44 pt (~59 px) e logo de 32 px: sobra ~13 px acima e abaixo
   ws.mergeCells(2,1,2,n);set(ws,2,1,`Gerado em ${HOJE}  ·  células amarelas com letra azul são os dados: altere e as contas recalculam`,{fn:'Segoe UI',sz:9.5,cor:C.roxo,bg:C.lima,h:'center'});ws.getRow(2).height=20;
   ws.getRow(3).height=8;return ws};
 const congela=(ws,y)=>{ws.views=[{state:'frozen',ySplit:y,showGridLines:false}]};
