@@ -440,6 +440,8 @@ tr.tot td{font-weight:600;border-top:1px solid var(--line2)}
 /* nome da proposta: combobox com bancos e carteiras do Brasil (texto livre continua valendo) */
 .iav{display:block;width:28px;height:28px;flex:none;border-radius:8px}
 .iav.p{width:24px;height:24px}
+.iavw{position:relative;display:inline-block;flex:none;line-height:0}.iavw>.iav{display:block}
+.iavw>img{position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;padding:3px;border-radius:8px;background:#fff;object-fit:contain;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);opacity:0;transition:opacity .25s}.iavw>img.ok{opacity:1}
 .cbx{position:relative}.cbx input{padding-right:42px}.cbx.has input{padding-left:48px}
 .cbx .cav{position:absolute;left:10px;top:50%;transform:translateY(-50%);display:none;pointer-events:none}.cbx.has .cav{display:block}.cbx .cav .iav{display:block}
 .cbx .cx{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;border-radius:calc(var(--r) - 7px);background:none;color:var(--mute);cursor:pointer;display:grid;place-items:center;font-size:18px;line-height:1}
@@ -1677,10 +1679,13 @@ const MONO={'Banco do Brasil':['BB','#F8D117','#0038A8'],'Caixa Econômica Feder
 const LIVRE=['#7c5cff','#0ea5a4','#e85d75','#d97706','#2f80ed','#16a34a','#c2410c','#8b5cf6'];
 const svgLogo=(txt,bg,fg,cls)=>{const n=[...txt].length,fs=n<2?15:n<3?12.5:n<4?10.5:n<5?9:7.6;
   return `<svg class="iav ${cls}" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="${bg}"/><rect x=".5" y=".5" width="27" height="27" rx="7.5" fill="none" stroke="rgba(255,255,255,.14)"/><text x="14" y="14" dy=".35em" text-anchor="middle" font-family="Geist,'Segoe UI',system-ui,sans-serif" font-weight="800" font-size="${fs}" letter-spacing="${n>2?-.4:-.2}" fill="${fg}">${esc(txt)}</text></svg>`};
-const BankLogo=(i,cls='')=>{const m=MONO[i.name];return m?svgLogo(m[0],m[1],m[2],cls):svgLogo(i.ini,i.color,i.fg,cls)};
+/* logo de verdade (ícone do site do banco) por cima do monograma; se a imagem não carregar (ex.: dentro do claude.ai), fica o monograma */
+const ICO=d=>'https://www.google.com/s2/favicons?domain='+encodeURIComponent(d)+'&sz=64';
+const BankLogo=(i,cls='')=>{const m=MONO[i.name],svg=m?svgLogo(m[0],m[1],m[2],cls):svgLogo(i.ini,i.color,i.fg,cls);
+  return i.domain?`<span class="iavw ${cls}">${svg}<img data-lg src="${ICO(i.domain)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>`:svg};
 const avatar=BankLogo;
 const avLivre=(nome,cls='')=>{let h=0;for(const c of semAc(nome))h=(h*31+c.charCodeAt(0))>>>0;return svgLogo(visu(nome,'#000000').ini,LIVRE[h%LIVRE.length],'#fff',cls)};
-const semImgQuebrada=()=>{};   // os logos são SVG locais: nada para falhar
+const semImgQuebrada=el=>el?.querySelectorAll('img[data-lg]').forEach(im=>{const ok=()=>{if(im.naturalWidth>16)im.classList.add('ok');else im.remove()};if(im.complete&&im.naturalWidth)ok();else{im.onload=ok;im.onerror=()=>im.remove()}});   // ícone genérico (16 px) ou erro: some e fica o monograma
 const CATS=['Tradicional','Digital','Carteira Digital','Investimentos','Cooperativa','Financeira','Conta Global'];
 /* um só menu flutuante (fixo na tela) serve aos três cartões, para não ser cortado pelo cartão que abre e fecha */
 const cbL=document.createElement('ul');cbL.id='bInstL';cbL.className='cblist';cbL.setAttribute('role','listbox');cbL.setAttribute('aria-label','Instituições');cbL.hidden=true;document.body.append(cbL);
