@@ -2454,7 +2454,8 @@ const set=(ws,r,c,v,o={})=>{const x=ws.getCell(r,c),val=typeof v==='number'&&!is
   x.font={name:o.fn||'Calibri',size:o.sz||11,bold:!!o.b,color:{argb:o.cor||C.txt}};
   x.alignment={vertical:'middle',horizontal:o.h||(typeof v==='number'?'right':'left'),wrapText:!!o.wrap,indent:o.ind||0};
   if(o.bg)x.fill=fill(o.bg);if(o.bd)x.border=box();return x};
-const ENT={bg:C.inp,cor:C.inpT};   // célula de dado: fundo amarelo e letra azul
+const ENT={bg:C.inp,cor:C.inpT};
+const brlX=v=>isFinite(v)?(Math.abs(v)<0.005?0:v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—';   // cópia local: o brl do app fica em outro bloco   // célula de dado: fundo amarelo e letra azul
 const cab=(ws,r,c,t,bg)=>set(ws,r,c,t,{b:1,cor:C.br,bg:bg||C.gr,h:'center',bd:1,sz:10,wrap:1});
 const nova=(wb,nome,larg,titulo)=>{const ws=wb.addWorksheet(nome,{views:[{showGridLines:false}],properties:{tabColor:{argb:C.gr}},pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
   larg.forEach((w,i)=>ws.getColumn(i+1).width=w);const n=larg.length;
@@ -2482,6 +2483,12 @@ S.Parcelar=wb=>{
     .forEach(([a,v,f,z],k)=>{set(ws,17+k,5,a,{bd:1});set(ws,17+k,6,v,{f,z,bd:1,b:1})});
   ws.mergeCells(20,5,20,6);set(ws,20,5,vpl>0?'Parcelar compensa':'Pagar à vista é melhor',{f:'IF(F17>0,"Parcelar compensa","Pagar à vista é melhor")',b:1,sz:12,h:'center',bd:1,bg:vpl>0?C.ok:C.bad,cor:vpl>0?C.okT:C.badT});ws.getRow(20).height=26;
   ws.mergeCells(22,5,24,6);set(ws,22,5,'VPL positivo: parcelar compensa. A TIR é o juro embutido no parcelado. Para mudar o nº de parcelas, estenda ou apague linhas da tabela (a coluna B repete -F14).',{wrap:1,sz:9.5,cor:C.mut});ws.getCell(22,5).alignment={wrapText:true,vertical:'top'};
+  /* comparação final: à vista × parcelado, em valor nominal e em dinheiro de hoje */
+  cab(ws,26,5,'Comparação dos resultados');cab(ws,26,6,'');ws.mergeCells(26,5,26,6);
+  const vpP=Ve-vpl,bom=vpl>0;
+  [['À vista com desconto',Ve,'F9'],['Total pago parcelando',T,'F10'],['Diferença no valor (parcelado − à vista)',T-Ve,'F10-F9'],['Parcelado em dinheiro de hoje',vpP,'F9-F17'],['Diferença em dinheiro de hoje (à vista − parcelado)',vpl,'F27-F30']]
+    .forEach(([a,v,f],k)=>{const ul=k===4,w=ul?{b:1,bg:bom?C.ok:C.bad,cor:bom?C.okT:C.badT}:{};set(ws,27+k,5,a,{bd:1,wrap:1,...w});set(ws,27+k,6,v,{f,z:BRL,bd:1,...w})});
+  ws.mergeCells(33,5,34,6);set(ws,33,5,(bom?'Parcelando, você paga ':'Pagando à vista, você economiza ')+brlX(Math.abs(vpl))+(bom?' a menos em dinheiro de hoje.':' em dinheiro de hoje.'),{f:'IF(F31>0,"Parcelando, você paga "&"R$ "&FIXED(F31,2)&" a menos em dinheiro de hoje.","Pagando à vista, você economiza "&"R$ "&FIXED(-F31,2)&" em dinheiro de hoje.")',wrap:1,b:1,h:'center'});ws.getRow(33).height=18;
   congela(ws,4);return ws};
 
 S.Financiar=wb=>{
@@ -2510,6 +2517,21 @@ S.Financiar=wb=>{
     ws.mergeCells(n+12,c0,n+12,c0+3);set(ws,n+12,c0,`Custo hoje (quitando no mês ${X0})`,{f:'"Custo hoje (quitando no mês "&$E$5&")"',b:1,bd:1,bg:C.zona});
     set(ws,n+12,c0+4,cu,{f:`NPV($I$5,${Ec}10:INDEX(${Ec}10:${Ec}${n+9},$E$5))+INDEX(${B}10:${B}${n+9},$E$5)/(1+$I$5)^$E$5`,z:BRL,b:1,bd:1,bg:C.zona})});
   const mn=Object.keys(custo).reduce((a,b)=>custo[b]<custo[a]-0.005?b:a);ws.getCell(n+12,({price:1,sac:7,sam:13})[mn]+4).fill=fill(C.ok);ws.getCell(n+12,({price:1,sac:7,sam:13})[mn]+4).font={name:'Calibri',size:11,bold:true,color:{argb:C.okT}};
+  /* comparação final entre Price, SAC e SAM */
+  const r0=n+15,tt=n+10,L1=n+9,cc={price:['E','D'],sac:['K','J'],sam:['Q','P']},nmS={price:'Price',sac:'SAC',sam:'SAM'};
+  ws.mergeCells(r0,2,r0,11);set(ws,r0,2,'Comparação dos resultados',{b:1,cor:C.br,bg:C.gr,h:'center',sz:12});ws.getRow(r0).height=22;
+  [[2,'Sistema'],[3,'1ª prestação'],[4,'Última prestação'],[5,'Juros totais'],[8,'Total pago (prazo todo)'],[9,`Custo hoje (quitando no mês ${X0})`],[10,'Diferença para o mais barato'],[11,'% a mais']].forEach(([c,t])=>{cab(ws,r0+1,c,t,C.gr);if(c===5){cab(ws,r0+1,6,'',C.gr);cab(ws,r0+1,7,'',C.gr);ws.mergeCells(r0+1,5,r0+1,7)}});
+  ws.getRow(r0+1).height=30;const mnC=Math.min(...Object.values(custo)),rg=`$I$${r0+2}:$I$${r0+4}`;
+  ['price','sac','sam'].forEach((k,j)=>{const x=r0+2+j,[P_,J_]=cc[k],rr=R[k],b=k===mn,w=b?{bg:C.ok,cor:C.okT,b:1}:{};
+    set(ws,x,2,nmS[k],{b:1,bd:1,cor:C.br,bg:cor[k],h:'center'});
+    set(ws,x,3,(rr[0]||Z).pr,{f:`${P_}10`,z:BRL,bd:1,...w});set(ws,x,4,(rr[n-1]||Z).pr,{f:`${P_}${L1}`,z:BRL,bd:1,...w});
+    ws.mergeCells(x,5,x,7);set(ws,x,5,rr.reduce((s,q)=>s+q.j,0),{f:`${J_}${tt}`,z:BRL,bd:1,...w});
+    set(ws,x,8,rr.reduce((s,q)=>s+q.pr,0),{f:`${P_}${tt}`,z:BRL,bd:1,...w});
+    set(ws,x,9,custo[k],{f:`${P_}${n+12}`,z:BRL,bd:1,...w,b:1});
+    set(ws,x,10,custo[k]-mnC,{f:`I${x}-MIN(${rg})`,z:BRL,bd:1,...w});
+    set(ws,x,11,mnC>0?custo[k]/mnC-1:0,{f:`IFERROR(I${x}/MIN(${rg})-1,0)`,z:'0.00%',bd:1,...w})});
+  const mx=Object.keys(custo).reduce((a,b)=>custo[b]>custo[a]?b:a),xr=r0+6;
+  ws.mergeCells(xr,2,xr+1,11);set(ws,xr,2,`Em dinheiro de hoje, o ${nmS[mn]} é o mais barato: ${brlX(custo[mx]-mnC)} a menos que o ${nmS[mx]}, o mais caro.`,{f:`"Em dinheiro de hoje, o "&INDEX(B${r0+2}:B${r0+4},MATCH(MIN(${rg}),${rg},0))&" é o mais barato: "&"R$ "&FIXED(MAX(${rg})-MIN(${rg}),2)&" a menos que o "&INDEX(B${r0+2}:B${r0+4},MATCH(MAX(${rg}),${rg},0))&", o mais caro."`,b:1,wrap:1,h:'center',bg:C.zona,bd:1});
   congela(ws,8);return ws};
 
 S.Bancos=wb=>{
@@ -2532,6 +2554,16 @@ S.Bancos=wb=>{
     set(ws,11,j+2,ok?0:'n/d',{f:`IFERROR(${c}15+NPV(${c}7,${c}16:${c}${e}),"n/d")`,z:BRL,bd:1,cor:C.mut});
     for(let t=0;t<=Lm;t++)set(ws,15+t,j+2,o.fl[t]||0,{z:BRL,bd:1,bg:t%2?C.zona:null})});
   for(let t=0;t<=Lm;t++)set(ws,15+t,1,t,{h:'center',bd:1,z:'0',bg:t%2?C.zona:null});
+  /* comparação final: quanto cada proposta custa a mais que a melhor */
+  if(out.length>1){const r0=e+3,L=col(out.length+1),okM=isFinite(melhor.r),mT=Math.min(...out.map(o=>o.total));
+    cab(ws,r0,1,'Comparação dos resultados');out.forEach((o,j)=>cab(ws,r0,j+2,o.nm,o.cor));
+    [['Juro ao ano (TIR a.a.)',o=>isFinite(o.r)?eqv(o.r,1,12):'n/d',c=>`${c}8`,PC],
+     ['Diferença de juro para a melhor (pontos)',o=>isFinite(o.r)&&okM?eqv(o.r,1,12)-eqv(melhor.r,1,12):'n/d',c=>`IFERROR(${c}8-MIN($B$8:$${L}$8),"n/d")`,PC],
+     ['Total pago',o=>o.total,c=>`${c}9`,BRL],
+     ['Paga a mais que a de menor total',o=>o.total-mT,c=>`${c}9-MIN($B$9:$${L}$9)`,BRL]]
+    .forEach(([a,fv,ff,z],k)=>{set(ws,r0+1+k,1,a,{bd:1,b:k%2===1});out.forEach((o,j)=>{const c=col(j+2),w=o===melhor&&okM?{bg:C.ok,cor:C.okT}:{};set(ws,r0+1+k,j+2,fv(o),{f:ff(c),z,bd:1,b:k%2===1,...w})})});
+    const pior=out.reduce((a,o)=>isFinite(o.r)&&o.r>(isFinite(a.r)?a.r:-1)?o:a,out[0]);
+    ws.mergeCells(r0+6,1,r0+7,out.length+1);set(ws,r0+6,1,okM?`A proposta de menor juro é ${melhor.nm}. ${pior.nm} cobra ${(100*(eqv(pior.r,1,12)-eqv(melhor.r,1,12))).toLocaleString('pt-BR',{maximumFractionDigits:2})} pontos percentuais a mais por ano.`:'Não foi possível calcular o juro de alguma proposta.',{b:1,wrap:1,h:'center',bg:C.zona,bd:1})}
   congela(ws,0);return ws};
 
 S.Taxas=wb=>{
