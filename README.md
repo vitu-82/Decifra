@@ -13,3 +13,5 @@ O `wrangler.jsonc` diz para publicar a pasta `public/` como site estático.
 
 
 teste
+
+teste2
