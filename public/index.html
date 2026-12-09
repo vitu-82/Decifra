@@ -401,6 +401,7 @@ tr.tot td{font-weight:600;border-top:1px solid var(--line2)}
 .bar>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar .tr{height:16px;background:var(--zone);border-radius:99px;overflow:hidden}.bar .fl{height:100%;border-radius:99px;transform-origin:left;transition:width .4s var(--ease),background-color .3s}
 .bar b{font:600 13.5px var(--font);white-space:nowrap}
+.bar .bq{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);margin-top:-6px}.bar .bq:empty{display:none}.bar .bq i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}.bar .bq b{font:600 12px var(--font);color:var(--ink)}.bar .bq i.sw-hatch{background:color-mix(in srgb,var(--c) 45%,transparent)}.crit .bar .bq{display:none}
 
 /* ---------- propostas e opções ---------- */
 .props{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px}
@@ -634,7 +635,7 @@ details.mx{margin-top:10px}details.mx>summary{display:inline-flex;font:600 13px 
   .dock.away,.dock.dn{opacity:0;transform:translateY(12px);pointer-events:none;visibility:hidden;transition:opacity .12s,transform .15s cubic-bezier(.7,0,.84,0),visibility .12s}
   .chips{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
 }
-@media(max-width:600px){table{font-size:13px}th,td{padding:9px 12px}.bar{grid-template-columns:minmax(0,1fr) auto}.bar .tr{grid-column:1/-1;grid-row:2}.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}.seg span{white-space:normal;text-align:center;line-height:1.2;padding:6px 8px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:9px 12px}.bar{grid-template-columns:minmax(0,1fr) auto}.bar .tr{grid-column:1/-1;grid-row:2}.bar .bq{grid-column:1/-1;margin-top:-4px}.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%}.seg span{white-space:normal;text-align:center;line-height:1.2;padding:6px 8px}
   table.cmp thead{display:none}
   table.cmp tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:12px 4px 10px;border-bottom:1px solid var(--line)}
   table.cmp tbody tr:last-child{border-bottom:0}
@@ -1242,11 +1243,13 @@ function pilha(el,leg,rows,partes){el._off=el._off||new Set();el._last=[rows,par
   if(leg.dataset.n!==nomes){leg.dataset.n=nomes;el._off.clear();leg.innerHTML=partes.map((p,k)=>`<button type="button" aria-pressed="true" data-k="${k}"><i class="sw-${p.tipo}" style="--c:${p.c||'var(--mute)'}"></i>${esc(p.n)}</button>`).join('')}
   const vis=k=>!el._off.has(k),tot=r=>r.v.reduce((a,v,k)=>a+(vis(k)?v:0),0),m=Math.max(...rows.map(tot),1e-9),ks=[...el.children];
   if(!(ks.length===rows.length&&ks.every((k,i)=>k.firstChild.textContent===rows[i].l)))
-    el.innerHTML=rows.map(r=>`<div class="bar"><span title="${esc(r.l)}">${esc(r.l)}</span><div class="tr stk">${partes.map(()=>'<div class="fl" style="width:0"></div>').join('')}</div><b></b></div>`).join('');
+    el.innerHTML=rows.map(r=>`<div class="bar"><span title="${esc(r.l)}">${esc(r.l)}</span><div class="tr stk">${partes.map(()=>'<div class="fl" style="width:0"></div>').join('')}</div><b></b><small class="bq"></small></div>`).join('');
   [...el.children].forEach((row,i)=>{const r=rows[i];
     row.querySelectorAll('.fl').forEach((fl,k)=>{const p=partes[k],c=p.c||r.c;fl.style.width=(vis(k)?r.v[k]/m*100:0)+'%';fl.title=`${p.n}: ${brl(r.v[k])}`;
-      fl.style.background=p.tipo==='hatch'?`repeating-linear-gradient(-45deg,${c} 0 2px,color-mix(in srgb,${c} 18%,transparent) 2px 6px)`:`linear-gradient(90deg,color-mix(in srgb,${c} 55%,transparent),${c})`});
-    rolar(row.querySelector('b'),brl(tot(r)))})}
+      fl.classList.toggle('h',p.tipo==='hatch');fl.dataset.c=c;fl.style.background=p.tipo==='hatch'?`repeating-linear-gradient(-45deg,${c} 0 2px,color-mix(in srgb,${c} 18%,transparent) 2px 6px)`:`linear-gradient(90deg,color-mix(in srgb,${c} 55%,transparent),${c})`});
+    rolar(row.querySelector('b'),brl(tot(r)));
+    /* o valor de cada parte escrito embaixo da barra: a parte listrada (juros, tarifas) não fica só na cor */
+    const bq=row.querySelector('.bq');if(bq)bq.innerHTML=partes.map((p,k)=>vis(k)&&Math.abs(r.v[k])>0.005?`<span><i class="sw-${p.tipo}" style="--c:${p.c||r.c}"></i>${esc(p.n)} <b>${brl(r.v[k])}</b></span>`:'').join('')})}
 document.addEventListener('click',e=>{const b=e.target.closest?.('.lgk button');if(!b)return;const leg=b.parentElement,el=$(leg.dataset.for),k=+b.dataset.k;if(!el||!el._last)return;
   el._off.has(k)?el._off.delete(k):el._off.add(k);b.setAttribute('aria-pressed',!el._off.has(k));pilha(el,leg,...el._last)});
 /* campo com texto que não é número fica marcado em vermelho */
@@ -2774,6 +2777,8 @@ async function pdf(tab){
       if(y.type==='range'){const d=document.createElement('div');d.className='pdfrg';const p=Math.max(0,Math.min(1,(y.value-y.min)/((y.max-y.min)||1)));d.innerHTML=`<i style="width:${(p*100).toFixed(1)}%"></i>`;x.replaceWith(d)}
       else if(y.type==='checkbox'||y.type==='radio')x.toggleAttribute('checked',y.checked);
       else{const d=document.createElement('div');d.className='pdfin'+(y.tagName==='SELECT'?' sel':'')+(y.disabled?' off':'');d.textContent=y.tagName==='SELECT'?(y.options[y.selectedIndex]?.text||''):(y.value||'—');x.replaceWith(d)}});
+    c.querySelectorAll('.fl.h').forEach(f=>{f.style.background=`color-mix(in srgb,${f.dataset.c} 38%,#fff)`});
+    c.querySelectorAll('.sw-hatch').forEach(f=>{f.style.background='color-mix(in srgb,var(--c) 38%,#fff)'});
     /* 2) gráficos: canvas copiado (no escuro, a luz é invertida e o tom mantido); SVG ganha viewBox para caber na largura do relatório */
     const oc=[...o.querySelectorAll('canvas')];[...c.querySelectorAll('canvas')].forEach((x,k)=>{const y=oc[k];if(!y||y.classList.contains('pxb')){x.remove();return}
       x.width=y.width;x.height=y.height;const g=x.getContext('2d');if(escuro)g.filter='invert(1) hue-rotate(180deg)';g.drawImage(y,0,0);x.classList.add('pdfcv')});
