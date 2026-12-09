@@ -2446,20 +2446,21 @@ const baixa=async(filename,data)=>{const dl=await Promise.resolve(window.claude?
 
 /* ================= PLANILHA ================= */
 const BRL='"R$" #,##0.00',PC='0.00%',PC4='0.0000%';
-const C={gr:'FF3F3A36',txt:'FF1C1917',mut:'FF6B645E',lima:'FFE4FF3A',zona:'FFF4F2EF',hd:'FFE9E5E0',bd:'FFD8D3CD',inp:'FFFFF6C7',inpT:'FF1D4ED8',ok:'FFDDF5E5',okT:'FF15803D',bad:'FFFDE3E3',badT:'FFC62828',azul:'FF2563EB',lar:'FFD9480F',ver:'FF0F766E',br:'FFFFFFFF'};
+const C={gr:'FF3F3A36',txt:'FF1C1917',mut:'FF6B645E',lima:'FFF3EAF3',roxo:'FF6E3A6C',zona:'FFF4F2EF',hd:'FFE9E5E0',bd:'FFD8D3CD',inp:'FFFFF6C7',inpT:'FF1D4ED8',ok:'FFDDF5E5',okT:'FF15803D',bad:'FFFDE3E3',badT:'FFC62828',azul:'FF2563EB',lar:'FFD9480F',ver:'FF0F766E',br:'FFFFFFFF'};
 const fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}}),lin=()=>({style:'thin',color:{argb:C.bd}}),box=()=>({top:lin(),bottom:lin(),left:lin(),right:lin()});
 const col=n=>{let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
 /* set(ws, linha, coluna, valor, opções): f = fórmula (o valor vira o resultado já calculado), z = formato, b = negrito, bg/cor = cores, bd = borda, h = alinhamento, wrap, sz */
 const set=(ws,r,c,v,o={})=>{const x=ws.getCell(r,c),val=typeof v==='number'&&!isFinite(v)?'n/d':v;x.value=o.f?{formula:o.f,result:val}:val;if(o.z)x.numFmt=o.z;
-  x.font={name:'Segoe UI',size:o.sz||10.5,bold:!!o.b,color:{argb:o.cor||C.txt}};
+  x.font={name:o.fn||'Calibri',size:o.sz||11,bold:!!o.b,color:{argb:o.cor||C.txt}};
   x.alignment={vertical:'middle',horizontal:o.h||(typeof v==='number'?'right':'left'),wrapText:!!o.wrap,indent:o.ind||0};
   if(o.bg)x.fill=fill(o.bg);if(o.bd)x.border=box();return x};
 const ENT={bg:C.inp,cor:C.inpT};   // célula de dado: fundo amarelo e letra azul
 const cab=(ws,r,c,t,bg)=>set(ws,r,c,t,{b:1,cor:C.br,bg:bg||C.gr,h:'center',bd:1,sz:10,wrap:1});
 const nova=(wb,nome,larg,titulo)=>{const ws=wb.addWorksheet(nome,{views:[{showGridLines:false}],properties:{tabColor:{argb:C.gr}},pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
   larg.forEach((w,i)=>ws.getColumn(i+1).width=w);const n=larg.length;
-  ws.mergeCells(1,1,1,n);set(ws,1,1,'DeCifra  ·  '+titulo,{sz:16,b:1,cor:C.br,bg:C.gr,ind:1});ws.getRow(1).height=34;
-  ws.mergeCells(2,1,2,n);set(ws,2,1,`Gerado em ${HOJE}  ·  células amarelas com letra azul são os dados: altere e as contas recalculam`,{sz:9.5,cor:C.gr,bg:C.lima,ind:1});ws.getRow(2).height=20;
+  ws.mergeCells(1,1,1,n);set(ws,1,1,'DeCifra  ·  '+titulo,{fn:'Segoe UI',sz:16,b:1,cor:C.br,bg:C.gr,h:'center'});ws.getRow(1).height=34;
+  if(wb._logo!=null)ws.addImage(wb._logo,{tl:{col:0.12,row:0.1},ext:{width:50,height:37},editAs:'absolute'});
+  ws.mergeCells(2,1,2,n);set(ws,2,1,`Gerado em ${HOJE}  ·  células amarelas com letra azul são os dados: altere e as contas recalculam`,{fn:'Segoe UI',sz:9.5,cor:C.roxo,bg:C.lima,h:'center'});ws.getRow(2).height=20;
   ws.getRow(3).height=8;return ws};
 const congela=(ws,y)=>{ws.views=[{state:'frozen',ySplit:y,showGridLines:false}]};
 const S={};
@@ -2508,7 +2509,7 @@ S.Financiar=wb=>{
     const cu=vp([0,...r.slice(0,X0).map(q=>q.pr)],tma)+(r[X0-1]||Z).sd/(1+tma)**X0;custo[k]=cu;
     ws.mergeCells(n+12,c0,n+12,c0+3);set(ws,n+12,c0,`Custo hoje (quitando no mês ${X0})`,{f:'"Custo hoje (quitando no mês "&$E$5&")"',b:1,bd:1,bg:C.zona});
     set(ws,n+12,c0+4,cu,{f:`NPV($I$5,${Ec}10:INDEX(${Ec}10:${Ec}${n+9},$E$5))+INDEX(${B}10:${B}${n+9},$E$5)/(1+$I$5)^$E$5`,z:BRL,b:1,bd:1,bg:C.zona})});
-  const mn=Object.keys(custo).reduce((a,b)=>custo[b]<custo[a]-0.005?b:a);ws.getCell(n+12,({price:1,sac:7,sam:13})[mn]+4).fill=fill(C.ok);ws.getCell(n+12,({price:1,sac:7,sam:13})[mn]+4).font={name:'Segoe UI',size:10.5,bold:true,color:{argb:C.okT}};
+  const mn=Object.keys(custo).reduce((a,b)=>custo[b]<custo[a]-0.005?b:a);ws.getCell(n+12,({price:1,sac:7,sam:13})[mn]+4).fill=fill(C.ok);ws.getCell(n+12,({price:1,sac:7,sam:13})[mn]+4).font={name:'Calibri',size:11,bold:true,color:{argb:C.okT}};
   congela(ws,8);return ws};
 
 S.Bancos=wb=>{
@@ -2566,9 +2567,13 @@ S['Ganho real']=wb=>{
   congela(ws,12);return ws};
 
 const FOLHAS={comprar:['Parcelar'],financiar:['Financiar'],bancos:['Bancos'],conversor:['Taxas','Ganho real']};
+/* logo do DeCifra em PNG (a partir do SVG da marca), para a planilha */
+const logoPng=()=>new Promise((ok,no)=>{const im=new Image(),W=200,H=148;im.onload=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,0,0,W,H);ok(c.toDataURL('image/png'))};im.onerror=no;
+  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(MARCA.replace('width="46" height="34"',`width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg"`))});
 async function planilha(tab){
   if(!window.ExcelJS)await carrega('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
   const wb=new window.ExcelJS.Workbook();wb.creator='DeCifra';wb.created=new Date();
+  try{wb._logo=wb.addImage({base64:await logoPng(),extension:'png'})}catch(e){wb._logo=null}   // logo no topo de cada folha; se falhar, segue sem ela
   for(const k of tab?[tab]:TABS)for(const f of FOLHAS[k])S[f](wb);
   if(!wb.worksheets.length){aviso('Preencha os campos '+(tab?'desta aba':'de ao menos uma aba')+' para exportar.');return}
   const buf=await wb.xlsx.writeBuffer();
