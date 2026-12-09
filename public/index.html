@@ -285,6 +285,7 @@ input[type=range]:active::-moz-range-thumb{transform:scale(1.3);background:rgb(2
 .calc span{display:block;font-size:12.5px;color:var(--mute)}.calc .big{font:600 22px var(--font);color:var(--ink);letter-spacing:-.025em}
 .err{font-size:11.5px;line-height:12px;color:var(--bad);margin:0;height:0;overflow:visible;white-space:nowrap;transform:translateY(1px)}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.cetcmp{margin-top:14px}.cetcmp table{width:100%}.cetcmp td:not(:first-child),.cetcmp th:not(:first-child){text-align:right;white-space:nowrap}.cetcmp tr td:last-child{color:var(--bad);font-weight:600}.cetcmp td:first-child{white-space:normal}.cetcmp th:first-child{text-align:left;font-weight:400;color:var(--mute);font-size:11.5px}@media(max-width:700px){.cetcmp table{font-size:12.5px}.cetcmp td,.cetcmp th{padding-left:6px;padding-right:6px}}
 .fcet{margin-top:18px;padding-top:14px;border-top:1px dashed var(--line2)}.fcet .lab small{font-weight:400;color:var(--mute);margin-left:4px}.fcet .seg{margin:6px 0 2px}.fcet .note{font-size:12.5px}
 /* atalhos de taxa: blocos separados; escolhas: trilho segmentado com a opção ativa em relevo */
 .chips{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:10px}
@@ -953,7 +954,7 @@ try{if(localStorage.getItem('decifraIntro')!=='pular'){document.getElementById('
     </form>
     <div class="verdict card" id="fVer" aria-live="polite" aria-atomic="true"><div class="ch">Veredito</div><div class="rbody"><div class="hero"><div class="fk"></div><div class="fv"></div></div><h2></h2><p></p></div></div>
     <div class="rest">
-      <div class="card" id="fCetC" hidden><div class="ch">Custo real do financiamento<span class="r">CET</span></div><div class="cb"><div class="kpis" id="fCetK"></div><p class="note" id="fCetN"></p></div></div>
+      <div class="card" id="fCetC" hidden><div class="ch">Custo real do financiamento<span class="r">CET</span></div><div class="cb"><div class="kpis" id="fCetK"></div><div class="scroll cetcmp"><table id="fCetT"></table></div><p class="note" id="fCetN"></p></div></div>
       <div class="card">
         <div class="ch">Evolução mês a mês
           <div class="seg" role="radiogroup" aria-label="O que o gráfico mostra">
@@ -1546,9 +1547,14 @@ function calcCET(PV,i,n,R,res){
   C_.hidden=false;
   if(o.erro){kpis($('fCetK'),[['CET','—','confira o valor']]);$('fCetN').textContent=o.erro;return null}
   const aa=x=>pct(eqv(x,1,12));
-  kpis($('fCetK'),[['Juro anunciado',pct(i)+' a.m.',`${aa(i)} ao ano`],['CET (custo real)',pct(o.cm)+' a.m.',`${aa(o.cm)} ao ano`],
-    o.modo==='cet'?['Parcela com o CET',brl(o.pC),`com o juro anunciado seria ${brl(o.pJ)} (Price)`]:['Tarifas e seguro',`${brl(o.tar)} + ${brl(o.seg)}/mês`,'no início e todo mês'],
-    ['Custa a mais que o anúncio',brl(o.ext),'no contrato inteiro']]);
+  /* caixa Taxa nominal × CET, na Price: o que muda na parcela, no total pago e no custo além do valor emprestado */
+  const pN=(R.price[0]||{}).pr||pmtF(PV,i,n),totN=R.price.reduce((a,x)=>a+x.pr,0),
+        pK=o.modo==='cet'?o.pC:pN+o.seg,totK=o.modo==='cet'?o.pC*n:totN+o.seg*n+o.tar;
+  const lin=[['Taxa ao mês',pct(i),pct(o.cm),`+${pct(o.cm-i).replace('%',' p.p.')}`],['Taxa ao ano',aa(i),aa(o.cm),`+${pct(eqv(o.cm,1,12)-eqv(i,1,12)).replace('%',' p.p.')}`],
+    ['Parcela (Price)',brl(pN),brl(pK),`+${brl(pK-pN)}`],['Total pago',brl(totN),brl(totK),`+${brl(totK-totN)}`],['Custo além do emprestado',brl(totN-PV),brl(totK-PV),`+${brl(totK-totN)}`]];
+  const semR=t=>String(t).replace(/R\$\s?/,'');   // na caixa os valores vão sem "R$" (o cabeçalho avisa), para caber no celular
+  $('fCetT').innerHTML=`<thead><tr><th>valores em R$</th><th>Taxa nominal</th><th>CET</th><th>Diferença</th></tr></thead><tbody>${lin.map(l=>`<tr>${l.map((c,k)=>`<td>${k?semR(c):c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  kpis($('fCetK'),[['CET (custo real)',pct(o.cm)+' a.m.',`${aa(o.cm)} ao ano, contra ${pct(i)} a.m. do anúncio`],['Custa a mais que o anúncio',brl(o.ext),'no contrato inteiro']]);   // o detalhe fica na caixa Taxa nominal × CET
   $('fCetN').innerHTML=o.modo==='cet'
     ?`O banco anuncia <b>${pct(i)} ao mês</b>, mas o custo real é <b>${pct(o.cm)} ao mês</b>. É como pagar ${brl(o.pC)} por mês em vez de ${brl(o.pJ)}: ${brl(o.pC-o.pJ)} a mais em tarifas, impostos e seguro. Compare bancos sempre pelo CET.`
     :`Somando tarifas e seguro, o custo real sobe de <b>${pct(i)}</b> para <b>${pct(o.cm)} ao mês</b> na Price. No SAC fica ${pct(o.cs.sac)} e no SAM ${pct(o.cs.sam)} ao mês. O CET é a TIR do dinheiro que você recebe e de tudo o que você paga.`;
