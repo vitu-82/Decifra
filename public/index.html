@@ -953,6 +953,7 @@ try{if(localStorage.getItem('decifraIntro')!=='pular'){document.getElementById('
     </form>
     <div class="verdict card" id="fVer" aria-live="polite" aria-atomic="true"><div class="ch">Veredito</div><div class="rbody"><div class="hero"><div class="fk"></div><div class="fv"></div></div><h2></h2><p></p></div></div>
     <div class="rest">
+      <div class="card" id="fCetC" hidden><div class="ch">Custo real do financiamento<span class="r">CET</span></div><div class="cb"><div class="kpis" id="fCetK"></div><p class="note" id="fCetN"></p></div></div>
       <div class="card">
         <div class="ch">Evolução mês a mês
           <div class="seg" role="radiogroup" aria-label="O que o gráfico mostra">
@@ -967,7 +968,6 @@ try{if(localStorage.getItem('decifraIntro')!=='pular'){document.getElementById('
         </div>
         <div class="foot" id="fLegX"></div>
       </div>
-      <div class="card" id="fCetC" hidden><div class="ch">Custo real do financiamento<span class="r">CET</span></div><div class="cb"><div class="kpis" id="fCetK"></div><p class="note" id="fCetN"></p></div></div>
       <div class="card"><div class="ch">Quanto do que você paga é juro<span class="r">contrato inteiro, R$</span></div><div class="cb"><div class="legend lgk" id="fPilLeg" data-for="fPil"></div><div class="bars" id="fPil"></div></div></div>
       <details class="card cmpbox"><summary class="ch">Comparação lado a lado<span class="r exp" aria-hidden="true"></span></summary><div class="scroll"><table id="fTab"></table></div></details>
     </div>
@@ -1573,10 +1573,12 @@ function calcFinanciar(){
   const js=Object.values(res).map(r=>r.jurosX),iguais=Math.max(...js)-Math.min(...js)<1;
   const quit=X<n?`até quitar no mês ${X}`:'no contrato inteiro';
   const piorJ=Object.keys(res).reduce((a,b)=>res[b].jurosX>res[a].jurosX?b:a);
+  const cetV=(window.__cetF=calcCET(PV,i,n,R,res));
+  const cetTx=cetV?` Com o CET informado, o custo real sobe de ${pct(i)} para ${pct(cetV.cm)} ao mês: cerca de ${brl(cetV.ext)} a mais em tarifas, IOF e seguro no contrato inteiro (veja o card Custo real).`:'';
   verdict($('fVer'),'good',iguais?`Os três cobram os mesmos juros, ${quit}`:`${NOMES[bH]} cobra menos juros, ${quit}`,
-    iguais?`Com juro zero, nenhum sistema cobra mais. Escolha pela parcela que cabe no orçamento. A menor primeira parcela é a do ${NOMES[bP]} (${brl(res[bP].p1)}).`
-    :`São ${brl(res[piorJ].jurosX-res[bH].jurosX)} a menos de juros que no ${NOMES[piorJ]}, porque você devolve o dinheiro ao banco mais rápido.${bH!==bP?` Em troca, a 1ª parcela é maior: ${brl(res[bH].p1)} contra ${brl(res[bP].p1)} no ${NOMES[bP]}. Veja se ela cabe no seu orçamento.`:''}${X<n?` No mês ${X} você ainda deve ${brl(res[bH].sdX)} nele.`:''}`,
-    [`Juros no ${NOMES[bH]}, ${quit}`,brl(res[bH].jurosX)]);
+    (iguais?`Com juro zero, nenhum sistema cobra mais. Escolha pela parcela que cabe no orçamento. A menor primeira parcela é a do ${NOMES[bP]} (${brl(res[bP].p1)}).`
+    :`São ${brl(res[piorJ].jurosX-res[bH].jurosX)} a menos de juros que no ${NOMES[piorJ]}, porque você devolve o dinheiro ao banco mais rápido.${bH!==bP?` Em troca, a 1ª parcela é maior: ${brl(res[bH].p1)} contra ${brl(res[bP].p1)} no ${NOMES[bP]}. Veja se ela cabe no seu orçamento.`:''}${X<n?` No mês ${X} você ainda deve ${brl(res[bH].sdX)} nele.`:''}`)+cetTx,
+    cetV?[`Juros + tarifas pelo CET no ${NOMES[bH]}, ${quit}`,brl(res[bH].jurosX+cetV.ext*X/n)]:[`Juros no ${NOMES[bH]}, ${quit}`,brl(res[bH].jurosX)]);   // com CET, o número grande já inclui o custo extra (proporcional ao prazo até a quitação)
   $('fLeg').innerHTML=Object.keys(NOMES).map(k=>`<span><svg width="22" height="10" aria-hidden="true" style="vertical-align:0;margin-right:6px"><line x1="2" y1="5" x2="20" y2="5" stroke="${CORES[k]}" stroke-width="2.4" stroke-linecap="round"${TRACOS[k].traco?` stroke-dasharray="${TRACOS[k].traco}"`:''}/></svg>${NOMES[k]}</span>`).join('');
   if(!iguais)$('fVer').querySelector('h2').innerHTML=`<span style="color:${CORES[bH]}">${NOMES[bH]}</span> cobra menos juros, ${esc(quit)}`;   // só o nome do sistema na frase do veredito leva a cor dele
   const L=[['1ª prestação','p1',bP],['Última prestação','pn',null],[`Juros pagos até o mês ${X}`,'jurosX',bH],[`Saldo devedor no mês ${X}`,'sdX',best('sdX')],['Juros no contrato inteiro','juros',best('juros')],['Custo em dinheiro de hoje (TMA)','custo',bC,'soac']];
@@ -1584,7 +1586,7 @@ function calcFinanciar(){
     L.map(([lab,f,w,cl])=>`<tr${cl?` class="${cl}"`:''}><td>${lab}</td>${Object.keys(NOMES).map(k=>`<td class="${w===k?'win':''}">${brl(res[k][f])}</td>`).join('')}</tr>`).join('')+'</tbody>';cab($('fTab'));
   const cruz=R.sac.find((r,k)=>r.pr<R.price[k].pr-0.005);
   $('fLegX').textContent=cruz?`A prestação do SAC fica menor que a da Price a partir do mês ${cruz.t}. A linha tracejada marca o mês ${X}, quando você pretende quitar.`:`A linha tracejada marca o mês ${X}, quando você pretende quitar.`;
-  pilha($('fPil'),$('fPilLeg'),Object.keys(NOMES).map(k=>({l:NOMES[k],c:CORES[k],v:[PV,res[k].juros]})),[{n:'Valor emprestado',tipo:'grad'},{n:'Juros',tipo:'hatch'}]);
+  pilha($('fPil'),$('fPilLeg'),Object.keys(NOMES).map(k=>({l:NOMES[k],c:CORES[k],v:[PV,res[k].juros,...(cetV?[cetV.ext]:[])]})),[{n:'Valor emprestado',tipo:'grad'},{n:'Juros',tipo:'hatch'},...(cetV?[{n:'Tarifas, IOF e seguro (CET)',tipo:'grad',c:'#e5484d'}]:[])]);
   /* amortização extra */
   const eV=num($('eV').value)||0,eMode=$('eMode').value,eM=Math.max(1,Math.round(num($('eM').value))||1),eS=$('eSis').value,eT=radio('eTipo'),cal=radio('eModo')==='c';
   $('eRap').hidden=cal;$('eCal').hidden=!cal;if(!cal)fechaPop();
@@ -1598,7 +1600,7 @@ function calcFinanciar(){
     ['Prestação após o 1º extra',depois?brl(depois.pr):'quitado',antes?`era ${brl(antes.pr)} no mês ${antes.t}`:''],
     ['Total aportado',brl(aport),(q=>`${q} ${q===1?'pagamento extra':'pagamentos extras'}`)(com.filter(r=>r.ex>0).length)]]:[['Sem amortização extra','—',cal?'clique em um mês do calendário para lançar um aporte':'informe um valor e um mês dentro do prazo']]);
   if(cal)renderCal(com,n,PV);else escInfo();
-  fD={R,X,n,PV,i,tma,res,base,com,eS,eT,eV,jB,jC,cruz,cet:(window.__cetF=calcCET(PV,i,n,R,res))};drawF();fullTable();
+  fD={R,X,n,PV,i,tma,res,base,com,eS,eT,eV,jB,jC,cruz,cet:cetV};drawF();fullTable();
   passos($('fMemo'),[
   `<b>Price</b>: <span class="m"><i>U</i> = ${brl(PV)} × [(1 + ${pct(i,4)})<sup>${n}</sup> × ${pct(i,4)}] / [(1 + ${pct(i,4)})<sup>${n}</sup> − 1]</span> = <b>${brl(res.price.p1)}</b> todo mês.`,
   `<b>SAC</b>: <span class="m"><i>A</i> = ${brl(PV)} / ${n}</span> = ${brl(PV/n)}; 1ª prestação = ${brl(PV/n)} + ${brl(PV)} × ${pct(i,4)} = <b>${brl(res.sac.p1)}</b>, caindo ${brl(PV/n*i)} por mês.`,
