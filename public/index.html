@@ -1286,9 +1286,13 @@ document.querySelectorAll('.chips').forEach(c=>{
 });
 const syncChips=()=>document.querySelectorAll('.chips').forEach(c=>{const v=num($(c.dataset.target).value);c.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',Math.abs(+b.dataset.v-v)<0.001))});
 /* sliders sincronizados */
+/* slider que acompanha o valor digitado: acima do máximo padrão, o fim da barra sobe para um número redondo um pouco acima (mantém a precisão nas taxas comuns e não trava nas altas) */
+const ajustaMax=(r,v)=>{if(!r.dataset.max0)r.dataset.max0=r.max;if(r._arrasta)return;   // enquanto arrasta, a escala não muda (a bolinha não pula)
+  const b=+r.dataset.max0;
+  if(isFinite(v)&&v>b){const m=Math.pow(10,Math.floor(Math.log10(v*1.2))),nv=Math.ceil(v*1.2/(m/2))*(m/2);r.max=Math.max(b,nv)}else r.max=b};
 const trilho=r=>r.style.setProperty('--p',(r.value-r.min)/((r.max-r.min)||1)*100+'%');   // parte preenchida do trilho
-document.querySelectorAll('input[type=range][data-for]').forEach(r=>r.addEventListener('input',()=>{const t=$(r.dataset.for);t.value=nf(+r.value);trilho(r)}));
-const syncRanges=()=>document.querySelectorAll('input[type=range][data-for]').forEach(r=>{const v=num($(r.dataset.for).value),tem=isFinite(v)&&$(r.dataset.for).value.trim()!=='';r.value=tem?v:r.min;r.classList.toggle('nada',!tem);trilho(r)});
+document.querySelectorAll('input[type=range][data-for]').forEach(r=>{r.addEventListener('change',()=>{r._arrasta=false;ajustaMax(r,+r.value);trilho(r)});r.addEventListener('input',()=>{r._arrasta=true;const t=$(r.dataset.for);t.value=nf(+r.value);trilho(r)})});
+const syncRanges=()=>document.querySelectorAll('input[type=range][data-for]').forEach(r=>{const v=num($(r.dataset.for).value),tem=isFinite(v)&&$(r.dataset.for).value.trim()!=='';ajustaMax(r,tem?v:NaN);r.value=tem?v:r.min;r.classList.toggle('nada',!tem);trilho(r)});
 document.querySelectorAll('form').forEach(f=>f.setAttribute('autocomplete','off'));
 
 /* ================= campos com ponto de milhar e vírgula decimal =================
@@ -1561,7 +1565,7 @@ function calcCET(PV,i,n,R,res){
   return o}
 function calcFinanciar(){
   const PV=num($('fPV').value),n=Math.round(num($('fN').value)),un=$('fIu').value;let i=num($('fI').value)/100;
-  const rI=document.querySelector('[data-for=fI]');rI.max=un==='a'?60:5;rI.step=un==='a'?0.5:0.05;if($('fI').value.trim())rI.value=num($('fI').value);else rI.value=rI.min;
+  const rI=document.querySelector('[data-for=fI]');rI.dataset.max0=un==='a'?60:5;rI.step=un==='a'?0.5:0.05;ajustaMax(rI,$('fI').value.trim()?num($('fI').value):NaN);if($('fI').value.trim())rI.value=num($('fI').value);else rI.value=rI.min;trilho(rI);
   if(un==='a')i=anoParaMes(i);
   const rX=document.querySelector('[data-for=fX]');if(n>0)rX.max=n;
   let X=Math.round(num($('fX').value));const tma=anoParaMes(TMAF/100);
