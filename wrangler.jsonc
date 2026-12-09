@@ -1,7 +1,9 @@
 {
   "name": "decifra",
+  "main": "src/index.js",
   "compatibility_date": "2025-12-01",
   "assets": {
-    "directory": "./public"
+    "directory": "./public",
+    "binding": "ASSETS"
   }
 }
